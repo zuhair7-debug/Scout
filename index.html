@@ -15,9 +15,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 button,a{font-family:inherit;cursor:pointer;border:0;color:inherit;text-decoration:none}
 #map{position:fixed;inset:0;direction:ltr}
-.leaflet-tile-pane{filter:saturate(.8) contrast(.97)}.leaflet-control-attribution{font-size:9px}
+.leaflet-control-attribution{font-size:9px}
 .fab{position:fixed;z-index:6;top:calc(env(safe-area-inset-top,0px) + 12px);height:44px;min-width:44px;padding:0 14px;border-radius:22px;background:var(--sf);color:var(--tx);box-shadow:0 2px 10px rgba(16,24,40,.2);display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;overflow:hidden;transition:transform .15s}
-.fab:active{transform:scale(.94)}#out{inset-inline-start:12px}#fit{inset-inline-end:12px;top:calc(env(safe-area-inset-top,0px) + 64px);padding:0;justify-content:center;width:44px}#lng{inset-inline-end:12px;padding:0;justify-content:center;width:44px}
+.fab:active{transform:scale(.94)}#out{inset-inline-start:12px}#mst{inset-inline-end:12px;top:calc(env(safe-area-inset-top,0px) + 64px);padding:0;justify-content:center;width:44px}#fit{inset-inline-end:12px;top:calc(env(safe-area-inset-top,0px) + 116px);padding:0;justify-content:center;width:44px}#lng{inset-inline-end:12px;padding:0;justify-content:center;width:44px}
 #sheet{position:fixed;z-index:5;left:0;right:0;bottom:0;max-width:520px;margin:auto;background:var(--sf);border-radius:24px 24px 0 0;padding:0 20px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 32px rgba(16,24,40,.18);max-height:88vh;overflow:auto}
 .grip{display:block;width:100%;height:26px;background:none;position:relative}.grip::after{content:"";position:absolute;left:50%;top:10px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--ln)}
 .flow .grip{height:14px;pointer-events:none}.flow .grip::after{display:none}
@@ -141,12 +141,14 @@ button.chip{border:0;cursor:pointer;font-family:inherit}
 <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
 <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r=".9"/><circle cx="15" cy="9" r=".9"/><circle cx="9" cy="15" r=".9"/><circle cx="15" cy="15" r=".9"/></symbol>
 <symbol id="i-plane" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
 <symbol id="i-tick" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
 <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21a2 2 0 0 0 4 0"/></symbol></defs></svg>
 <div id="map"></div>
 <button id="out" class="fab" hidden><svg class="i"><use href="#i-out"/></svg><span id="ot">خروج</span></button>
 <button id="fit" class="fab" hidden aria-label="عرض الكل"><svg class="i"><use href="#i-target"/></svg></button>
+<button id="mst" class="fab" aria-label="Map"><svg class="i"><use href="#i-layers"/></svg></button>
 <button id="lng" class="fab" aria-label="Language">ع</button><div id="lm" hidden></div>
 <div id="ban"></div>
 <div id="sheet" class="flow"><button class="grip" id="grip" aria-label="تصغير أو توسيع"></button><div id="sc"></div></div>
@@ -162,7 +164,7 @@ const CFG={apiKey:"AIzaSyAI_FMge5OXgvI8jVdo7kqyfeXg-y78JnQ",authDomain:"zuhair-7
 const $=id=>document.getElementById(id),S=$('sheet'),SPEED=30,FRESH=6e5;
 const LS={g(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const today=()=>new Date().toLocaleDateString('en-CA');
-let role=LS.g('role'),prof=LS.g('prof'),myDriver=LS.g('myDriver'),me=null,auth,rdb,map,mk={},autofit=true,lastFit=0,drvInfo=null,studs=[],sel=null,pos=null,locErr=false,lastSent=0,lvl=0,d0=0,offs=[],watchId=null,conf=null,ver=null,inMain=false,full=false,lastFull=0,myAv=LS.g('av'),draft=null,skipped=LS.g('skip')===today(),tripOn=true,askNote=false,skipNote=LS.g('skip')===today()?(LS.g('skipn')||''):'',pend=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||null,tried=false,myCode=null,dip=null,boarded=new Set((LS.g('brd')&&LS.g('brd').d===today())?LS.g('brd').ids:[]);
+let drvOk=null,drvV=false,role=LS.g('role'),prof=LS.g('prof'),myDriver=LS.g('myDriver'),me=null,auth,rdb,map,mk={},autofit=true,lastFit=0,drvInfo=null,studs=[],sel=null,pos=null,locErr=false,lastSent=0,lvl=0,d0=0,offs=[],watchId=null,conf=null,ver=null,inMain=false,full=false,lastFull=0,myAv=LS.g('av'),draft=null,skipped=LS.g('skip')===today(),tripOn=true,askNote=false,skipNote=LS.g('skip')===today()?(LS.g('skipn')||''):'',pend=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||null,tried=false,myCode=null,dip=null,boarded=new Set((LS.g('brd')&&LS.g('brd').d===today())?LS.g('brd').ids:[]);
 const I={
 role_q:['شنو دورك؟','Who are you?','تو کێ یی؟'],student:['طالب','Student','قوتابی'],driver:['سائق','Driver','ئاژوڤان'],
 student_sub:['تتبّع الكوستر وتعرف متى يوصلك','Track the coaster and know when it arrives','شوینا کۆستەری ببینە و بزانە کەنگی دگەهیتە تە'],
@@ -187,7 +189,7 @@ fh:['شعر الوجه','Facial hair','ڕیش و سمێل'],fhl:[['بدون','خ
 skip_on:['ما راح أركب اليوم','Not riding today','ئەز ئەڤرۆ ناهێم'],skip_off:['راح أركب اليوم','I am riding today','ئەز ئەڤرۆ دهێم'],skip_note:['السائق يعرف أنك ما راح تركب اليوم.','Your driver knows you are not riding today.','ئاژوڤان دزانیت تو ئەڤرۆ ناهێی.'],skipped:['ما راح يركب اليوم','Not riding today','ئەڤرۆ ناهێت'],
 trip_stop:['إنهاء الرحلة','End trip','کۆتاییا سەفەرێ'],trip_start:['بدء الرحلة','Start trip','دەستپێکرنا سەفەرێ'],trip_off_note:['انتهت الرحلة وحُذفت مواقع الطلاب.','Trip ended and student locations were deleted.','سەفەر ب دووماهی هات و جهێن قوتابیان هاتنە ژێبرن.'],
 code_pick:['أدخل رمز سائقك','Enter your driver code','کۆدا ئاژوڤانێ خۆ بنڤێسە'],code_sub:['اطلب الرمز من سائقك، وهو مكوّن من 6 خانات.','Ask your driver for the 6-character code.','ژ ئاژوڤانێ خۆ کۆدا 6 پیتان بخوازە.'],code_l:['رمز السائق','Driver code','کۆدا ئاژوڤانی'],join:['انضمام','Join','بەشدار ببە'],e_code:['الرمز غير صحيح.','That code is not valid.','کۆد ڕاست نینە.'],
-code_t:['رمز الدعوة الخاص بك','Your invite code','کۆدا بانگێشتا تە'],share:['مشاركة','Share','هەڤبەشکرن'],share_txt:['انضم إلى كوستر Scout بهذا الرمز:','Join my Scout coaster with this code:','ب ڤی کۆدی بەشدار ببە د کۆستەرا Scout دا:'],copied:['تم نسخ الرابط','Link copied','لینک هاتە کۆپیکرن'],
+code_t:['رمز الدعوة الخاص بك','Your invite code','کۆدا بانگێشتا تە'],pend_t:['بانتظار موافقة الإدارة','Waiting for approval','چاڤەڕێی پەسەندکرنێ'],pend_s:['أرسل رقم الحساب هذا للمسؤول ليفعّل حسابك كسائق','Send this account ID to the admin to activate your driver account','ئەڤ ژمارەیا هەژمارێ بۆ بەرپرسی بھنێرە دا هەژمارا تە ببە ئاژوڤان'],vbadge:['سائق موثّق','Verified driver','ئاژوڤانێ پشتڕاستکری'],share:['مشاركة','Share','هەڤبەشکرن'],share_txt:['انضم إلى كوستر Scout بهذا الرمز:','Join my Scout coaster with this code:','ب ڤی کۆدی بەشدار ببە د کۆستەرا Scout دا:'],copied:['تم نسخ الرابط','Link copied','لینک هاتە کۆپیکرن'],
 priv_note:['موقعك يُشارك فقط أثناء الرحلة ويُحذف بانتهائها.','Your location is shared only during the trip and deleted when it ends.','جهێ تە تنێ د دەمێ سەفەرێ دا دهێتە هەڤبەشکرن و ب دووماهیکا وێ دهێتە ژێبرن.'],
 inst:['تثبيت Scout على الشاشة الرئيسية','Install Scout on your home screen','Scout ل سەر شاشا سەرەکی دانە'],ios_hint:['من متصفح Safari اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية".','In Safari tap Share, then Add to Home Screen.','ل Safari دوگمەیا Share بگوشە، پاشی Add to Home Screen.'],
 pick_t:['اختر سائقك','Choose your driver','ئاژوڤانێ خۆ هەلبژێرە'],pick_s:['من هو سائق الكوستر أو السيارة الخاص بك؟','Which driver is yours?','ئاژوڤانێ تە کێیە؟'],
@@ -249,7 +251,7 @@ function markBoard(id){if(!boarded.has(id)){boarded.add(id);LS.s('brd',{d:today(
 function listen(ref,cb){const h=ref.on('value',s=>cb(s.val()),e=>console.error(e));offs.push(()=>ref.off('value',h))}
 function stop(){offs.forEach(f=>f());offs=[];if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null}pos=null;locErr=false;lvl=0;d0=0;sel=null;inMain=false;full=false;if(selLine){map.removeLayer(selLine);selLine=null}$('ban').style.display='none';for(const k in mk){map.removeLayer(mk[k]);delete mk[k]}}
 function initMap(){map=L.map('map',{zoomControl:false,attributionControl:true}).setView([36.87,42.95],12);
- L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+ const TL={dark:L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© OpenStreetMap © CARTO'}),std:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'})};let ms='dark';TL[ms].addTo(map);$('mst').onclick=e=>{e.stopPropagation();map.removeLayer(TL[ms]);ms=ms==='dark'?'std':'dark';TL[ms].addTo(map)};
  const off=()=>{if(inMain&&autofit){autofit=false;$('fit').hidden=false}};['touchstart','mousedown','wheel'].forEach(t=>map.getContainer().addEventListener(t,off,{passive:true}))}
 $('fit').onclick=()=>{autofit=true;lastFit=0;$('fit').hidden=true;render()};
 function route(){if(!role&&pend){role='student';LS.s('role',role)}stop();S.classList.add('flow');S.classList.remove('min');$('out').hidden=true;$('fit').hidden=true;
@@ -331,12 +333,12 @@ function avatarEditor(back){const cur=myAv||'';let st={g:'f',s:1,h:0,t:0,b:0,e:0
   $('sv').onclick=()=>{myAv=st.photo||code();LS.s('av',myAv);full=false;back()};$('cx').onclick=back};
  draw()}
 const genCode=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=new Uint32Array(6);crypto.getRandomValues(r);return [...r].map(x=>A[x%A.length]).join('')};
-async function ensureCode(){const ref=c=>rdb.ref('codes/'+c);let c=LS.g('dcode');
+async function ensureCode(){if(!drvOk)return null;const ref=c=>rdb.ref('codes/'+c);let c=LS.g('dcode');
  try{if(c){const v=(await ref(c).once('value')).val();if(v===me.uid)return c}
  for(let i=0;i<8;i++){c=genCode();if((await ref(c).once('value')).val()==null){await ref(c).set(me.uid);LS.s('dcode',c);return c}}}catch(e){console.error(e)}return null}
 function toast(m){const b=$('ban');b.textContent=m;b.style.display='flex';b.onclick=()=>b.style.display='none';setTimeout(()=>{b.style.display='none'},5000)}
 function shareCode(){const u=location.origin+location.pathname+'?c='+myCode,tx=T('share_txt')+' '+myCode;if(navigator.share)navigator.share({title:'Scout',text:tx,url:u}).catch(()=>{});else{try{navigator.clipboard.writeText(tx+'\n'+u).catch(()=>{});toast(T('copied'))}catch(e){toast(u)}}}
-const codeCard=()=>myCode?'<div class="code" style="display:block"><small>'+T('code_t')+'</small><b>'+myCode+'</b><div style="display:flex;gap:8px;margin-top:10px"><button class="pill copy" id="cpy" type="button" style="flex:1"><span class="copy-icon" aria-hidden="true"><svg class="clip" viewBox="0 0 20 20"><rect x="6.5" y="6.5" width="10" height="10" rx="2.5"/><path d="M13.5 6.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v7A1.5 1.5 0 0 0 5 13.5h1.5"/></svg><svg class="check" viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg></span><span class="swap"><span>'+T('copy_code')+'</span><span aria-hidden="true">'+T('copied_c')+'</span></span></button><button class="pill send" id="shr" type="button" style="flex:1">'+T('share')+'</button></div></div>':'';
+const codeCard=()=>drvOk===false?'<div class="code" style="display:block"><small>'+T('pend_t')+'</small><b style="font-size:14px;letter-spacing:0;word-break:break-all;user-select:all" dir="ltr">'+esc(me.uid)+'</b><div class="err" style="color:var(--mu)">'+T('pend_s')+'</div></div>':myCode?'<div class="code" style="display:block"><small>'+T('code_t')+'</small><b>'+myCode+'</b><div style="display:flex;gap:8px;margin-top:10px"><button class="pill copy" id="cpy" type="button" style="flex:1"><span class="copy-icon" aria-hidden="true"><svg class="clip" viewBox="0 0 20 20"><rect x="6.5" y="6.5" width="10" height="10" rx="2.5"/><path d="M13.5 6.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v7A1.5 1.5 0 0 0 5 13.5h1.5"/></svg><svg class="check" viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg></span><span class="swap"><span>'+T('copy_code')+'</span><span aria-hidden="true">'+T('copied_c')+'</span></span></button><button class="pill send" id="shr" type="button" style="flex:1">'+T('share')+'</button></div></div>':'';
 const isStd=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 const instBtn=()=>!isStd()&&(dip||isIOS)?'<button class="lnk" id="inst">'+T('inst')+'</button>':'';
 function pickDriver(err,val){const v=(val||pend||'').toUpperCase();set(brand+'<h2 class="h">'+T('code_pick')+'</h2><p class="sub">'+T('code_sub')+'</p><label>'+T('code_l')+'</label><div class="otp'+(err?' bad':'')+'" id="ocode">'+[0,1,2,3,4,5].map(i=>'<i class="'+(i===Math.min(v.length,5)?'on':'')+'">'+esc(v[i]||'')+'</i>').join('')+'<input id="cd" dir="ltr" maxlength="6" autocapitalize="characters" autocomplete="off" aria-label="'+T('code_l')+'" value="'+esc(v)+'"></div><div class="err">'+esc(err||'')+'</div><button class="btn b1" id="jn">'+T('join')+'</button><button class="lnk" id="bk">'+T('signout')+'</button>');
@@ -404,8 +406,8 @@ async function signOut(){const r=role,d=myDriver;stop();try{if(me){if(r==='drive
 function main(){inMain=true;autofit=true;S.classList.remove('flow');$('out').hidden=false;
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
  listen(rdb.ref('.info/connected'),v=>{if(v)full=false});
- if(role==='driver'){rdb.ref('drivers/'+me.uid).onDisconnect().update({t:0});rdb.ref('byDriver/'+me.uid).onDisconnect().remove();ensureCode().then(c=>{myCode=c;render()});listen(rdb.ref('byDriver/'+me.uid),v=>{studs=Object.entries(v||{}).map(([id,x])=>({id,...x})).filter(alive);render()})}
- else{rdb.ref('roster/'+myDriver+'/'+me.uid).set({name:prof.name,phone:prof.phone,av:myAv||null}).catch(()=>{});rdb.ref('byDriver/'+myDriver+'/'+me.uid).onDisconnect().remove();listen(rdb.ref('drivers/'+myDriver),v=>{drvInfo=v;if(!fresh(v)&&full){rdb.ref('byDriver/'+myDriver+'/'+me.uid).remove().catch(()=>{});full=false}render()});listen(rdb.ref('byDriver/'+myDriver+'/'+me.uid),v=>{if(v==null)full=false})}
+ if(role==='driver'){rdb.ref('drivers/'+me.uid).onDisconnect().update({t:0});rdb.ref('byDriver/'+me.uid).onDisconnect().remove();listen(rdb.ref('verified/'+me.uid),v=>{const ok=v===true;if(ok===drvOk)return;drvOk=ok;if(ok)ensureCode().then(c=>{myCode=c;render()});else{myCode=null;render()}});listen(rdb.ref('byDriver/'+me.uid),v=>{studs=Object.entries(v||{}).map(([id,x])=>({id,...x})).filter(alive);render()})}
+ else{rdb.ref('roster/'+myDriver+'/'+me.uid).set({name:prof.name,phone:prof.phone,av:myAv||null}).catch(()=>{});rdb.ref('byDriver/'+myDriver+'/'+me.uid).onDisconnect().remove();listen(rdb.ref('verified/'+myDriver),v=>{drvV=v===true;render()});listen(rdb.ref('drivers/'+myDriver),v=>{drvInfo=v;if(!fresh(v)&&full){rdb.ref('byDriver/'+myDriver+'/'+me.uid).remove().catch(()=>{});full=false}render()});listen(rdb.ref('byDriver/'+myDriver+'/'+me.uid),v=>{if(v==null)full=false})}
  render();
  if(!navigator.geolocation){locErr=true;render();return}
  watchId=navigator.geolocation.watchPosition(g=>{locErr=false;pos={lat:g.coords.latitude,lng:g.coords.longitude};send();render()},()=>{locErr=true;render()},{enableHighAccuracy:true,maximumAge:5000})}
@@ -423,13 +425,13 @@ function render(){if(!inMain)return;if(sending||copying||swDrag)return;if(askNot
   if(locErr)h+='<div class="err">'+T('loc_off')+'</div>';
   if(!studs.length)h+='<div class="empty">'+orbHTML()+'<b>'+T('no_st')+'</b><small>'+T('no_st_s')+'</small></div>';
   else if(pos)h+='<div class="lst">'+studs.map(s=>({...s,sk:s.skip===today(),d:s.lat!=null?km(pos,s):1e9})).sort((a,b)=>(a.sk-b.sk)||a.d-b.d).map(s=>'<div class="srow'+(sel===s.id?' sel':'')+'"'+(s.sk?' style="opacity:.55"':' data-s="'+esc(s.id)+'"')+'>'+avatar(s.av,s.name)+'<div class="tx"><b>'+esc(s.name||T('student'))+'</b><small>'+(s.sk?T('skipped')+(s.note?' · '+esc(s.note):''):dist(s.d))+'</small></div>'+(s.sk?'':'<div class="mn">'+(s.d<0.15?'<b style="font-size:15px">'+T('here')+'</b>':'<b>'+mins(s.d)+'</b>'+T('min'))+'</div>')+(sel===s.id&&!s.sk?'<div class="ex'+(selNew?' new':'')+'"><button class="btn b1" type="button" data-show="'+esc(s.id)+'">'+ic('nav')+T('dirs')+'</button>'+(s.phone?'<a class="btn b2" href="tel:'+esc(s.phone)+'">'+ic('phone')+T('callb')+'</a>':'')+'</div>':'')+'</div>').join('')+'</div>';
-  h+=(tripOn?swipeHTML():'<button class="btn b1" id="trp" style="margin-top:10px">'+T('trip_start')+'</button>')+(tripOn?'':'<div class="err" style="color:var(--mu)">'+T('trip_off_note')+'</div>')+'<button class="btn b2" id="att" style="margin-top:8px">'+T('att_btn')+'</button>';
+  h+=(drvOk===false?'':tripOn?swipeHTML():'<button class="btn b1" id="trp" style="margin-top:10px">'+T('trip_start')+'</button>')+(tripOn||drvOk===false?'':'<div class="err" style="color:var(--mu)">'+T('trip_off_note')+'</div>')+'<button class="btn b2" id="att" style="margin-top:8px">'+T('att_btn')+'</button>';
   h+='<button class="lnk" id="mav">'+T('chg_av')+'</button></div></div>'
  }else{
   if(pos)put('me',pos,'<div class="meDot"></div>');
-  const on=fresh(drvInfo);if(on)put('bus',drvInfo,vehI,()=>{autofit=false;$('fit').hidden=false;map.flyTo([drvInfo.lat,drvInfo.lng],17)});
+  const on=fresh(drvInfo);if(on)put('bus',drvInfo,vehI,()=>{autofit=false;$('fit').hidden=false;map.flyTo(ctr([drvInfo.lat,drvInfo.lng],17),17)});
   if(!drvInfo)h='<div class="empty">'+ic('bus')+'<b>'+T('not_found')+'</b></div><button class="btn b2" id="chd">'+T('other')+'</button>';
-  else{h='<div class="hd"><div class="who">'+avatar(drvInfo.av,drvInfo.name)+'<div class="tx"><b>'+esc(drvInfo.name)+'</b><small>'+T('yours')+'</small></div></div><div class="acts"><span class="chip'+(on?' live':'')+'">'+(on?T('live'):T('offline'))+'</span>'+callBtn(drvInfo.phone)+'</div></div>';
+  else{h='<div class="hd"><div class="who">'+avatar(drvInfo.av,drvInfo.name)+'<div class="tx"><b>'+esc(drvInfo.name)+(drvV?' <span title="'+T('vbadge')+'" aria-label="'+T('vbadge')+'" style="color:#12B76A">✔</span>':'')+'</b><small>'+T('yours')+'</small></div></div><div class="acts"><span class="chip'+(on?' live':'')+'">'+(on?T('live'):T('offline'))+'</span>'+callBtn(drvInfo.phone)+'</div></div>';
    if(locErr)h+='<div class="err" style="margin-top:12px">'+T('loc_off')+'</div>';
    else if(skipped)h+='<div class="empty"><small>'+T('skip_note')+(skipNote?'<br>'+esc(skipNote):'')+'</small></div>';
    else if(!on)h+='<div class="empty">'+orbHTML()+'<b>'+T('drv_off')+'</b><small>'+T('drv_off_s')+'</small></div>';
@@ -444,9 +446,10 @@ function render(){if(!inMain)return;if(sending||copying||swDrag)return;if(askNot
  if(role==='driver'){const ss=sel&&studs.find(x=>x.id===sel&&x.lat!=null);if(ss&&pos){const ll=[[pos.lat,pos.lng],[ss.lat,ss.lng]];if(!selLine)selLine=L.polyline(ll,{color:'#12B76A',weight:4,dashArray:'8 8',opacity:.9}).addTo(map);else selLine.setLatLngs(ll)}else if(selLine){map.removeLayer(selLine);selLine=null}}
  for(const k in mk)if(!used.has(k)){map.removeLayer(mk[k]);delete mk[k]}
  if(autofit&&pts.length&&Date.now()-lastFit>4000){lastFit=Date.now();
-  if(pts.length===1)map.setView(pts[0],16);else map.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[40,90],paddingBottomRight:[40,S.offsetHeight+30],maxZoom:17})}}
-function pickS(id){sel=sel===id?null:id;const s=studs.find(x=>x.id===sel);if(s&&s.lat!=null){autofit=false;$('fit').hidden=false;map.flyTo([s.lat,s.lng],17)}selNew=!!sel;render();selNew=false}
-function showOnMap(id){const s=studs.find(x=>x.id===id);if(!s||s.lat==null)return;sel=id;autofit=false;$('fit').hidden=false;S.classList.add('min');selNew=false;render();map.flyTo([s.lat,s.lng],17,{duration:.8})}
+  if(pts.length===1)map.setView(ctr(pts[0],16),16);else map.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[40,90],paddingBottomRight:[40,S.offsetHeight+30],maxZoom:17})}}
+function ctr(ll,z){const p=map.project(L.latLng(ll),z).add([0,S.offsetHeight/2]);return map.unproject(p,z)}
+function pickS(id){sel=sel===id?null:id;const s=studs.find(x=>x.id===sel);if(s&&s.lat!=null){autofit=false;$('fit').hidden=false;map.flyTo(ctr([s.lat,s.lng],17),17)}selNew=!!sel;render();selNew=false}
+function showOnMap(id){const s=studs.find(x=>x.id===id);if(!s||s.lat==null)return;sel=id;autofit=false;$('fit').hidden=false;S.classList.add('min');selNew=false;render();map.flyTo(ctr([s.lat,s.lng],17),17,{duration:.8})}
 $('out').onclick=signOut;initMap();bindLang();applyLang();bindSwipe();
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;if($('rs'))chooseRole()});
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
