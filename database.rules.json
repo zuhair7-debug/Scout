@@ -6,16 +6,24 @@
         ".write": "auth != null && auth.uid === $uid"
       }
     },
+    "verified": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": false
+      }
+    },
     "codes": {
       "$code": {
         ".read": "auth != null",
-        ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.exists() && data.val() === auth.uid))"
+        ".write": "auth != null && root.child('verified').child(auth.uid).val() === true && ((!data.exists() && newData.val() === auth.uid) || (data.exists() && data.val() === auth.uid))"
       }
     },
     "roster": {
       "$driverId": {
         ".read": "auth != null && auth.uid === $driverId",
-        "$studentId": { ".write": "auth != null && (auth.uid === $studentId || auth.uid === $driverId)" }
+        "$studentId": {
+          ".write": "auth != null && (auth.uid === $studentId || auth.uid === $driverId)"
+        }
       }
     },
     "attendance": {
@@ -25,13 +33,17 @@
       }
     },
     "push": {
-      "$uid": { ".write": "auth != null && auth.uid === $uid" }
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid"
+      }
     },
     "byDriver": {
       "$driverId": {
         ".read": "auth != null && auth.uid === $driverId",
-        ".write": "auth != null && auth.uid === $driverId",
-        "$studentId": { ".write": "auth != null && auth.uid === $studentId" }
+        ".write": "auth != null && auth.uid === $driverId && root.child('verified').child(auth.uid).val() === true",
+        "$studentId": {
+          ".write": "auth != null && auth.uid === $studentId"
+        }
       }
     }
   }
