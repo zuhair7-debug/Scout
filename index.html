@@ -126,7 +126,20 @@ button.chip{border:0;cursor:pointer;font-family:inherit}
 .swipe.drag .swk{cursor:grabbing}.swipe.done .swk{background:var(--err);color:#fff}
 .otp{position:relative;display:flex;gap:8px;direction:ltr;margin-top:6px}.otp i{flex:1;height:58px;border:1.5px solid var(--ln);border-radius:14px;display:grid;place-items:center;font-size:22px;font-weight:700;font-style:normal;transition:border-color .2s,color .2s}.otp i.on{border-color:var(--tx)}.otp.bad i{border-color:var(--err);border-style:dashed;color:var(--err)}.otp input{position:absolute;inset:0;width:100%;opacity:0;font-size:16px}
 .tide{position:relative;width:92px;height:92px;border-radius:50%;background:var(--sf);border:1px solid var(--ln);box-shadow:0 2px 10px rgba(16,24,40,.12);overflow:hidden;flex:none;margin-inline-start:auto}.tide canvas{display:block;width:100%;height:100%}
-</style></head><body>
+.btn:not(.b1):not(.b2){background:var(--ln);color:var(--tx)}
+#spl{position:fixed;inset:0;z-index:100;background:#0B0B0D;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .55s ease,transform .55s ease}#spl.hide{opacity:0;transform:scale(1.04);pointer-events:none}
+#spl .glow{position:absolute;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(229,72,77,.28),rgba(229,72,77,0) 65%);opacity:0;animation:sgl 1.4s .2s ease-out forwards}
+#spl .pw{position:relative;width:130px;height:190px;display:flex;justify-content:center}
+#spl .pin{position:absolute;top:0;width:96px;height:116px;opacity:0;animation:sdrop .9s cubic-bezier(.3,1.4,.5,1) .15s forwards;filter:drop-shadow(0 8px 18px rgba(229,72,77,.45))}
+#spl .rg{position:absolute;bottom:18px;left:50%;width:120px;height:34px;margin-left:-60px;border:2px solid #E5484D;border-radius:50%;opacity:0;transform:scale(.2)}
+#spl .r1{animation:srg 1.5s .75s ease-out 2}#spl .r2{animation:srg 1.5s 1.1s ease-out 2}
+#spl .wm{margin-top:6px;font-size:34px;font-weight:700;color:#F5F5F5;letter-spacing:10px;opacity:0;transform:translateY(12px);animation:swm .8s 1s ease-out forwards}
+#spl .tg{margin-top:8px;font-size:14px;color:#8A8A93;opacity:0;animation:swm .8s 1.35s ease-out forwards}
+@keyframes sdrop{0%{opacity:0;transform:translateY(-140px) scale(.7)}55%{opacity:1;transform:translateY(10px) scale(1)}75%{transform:translateY(-8px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes srg{0%{opacity:.9;transform:scale(.2)}100%{opacity:0;transform:scale(1.7)}}
+@keyframes swm{to{opacity:1;transform:none}}@keyframes sgl{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#spl *{animation-duration:.01s!important;animation-delay:0s!important}}
+</style></head><body><div id="spl" dir="rtl"><div class="glow"></div><div class="pw"><div class="rg r1"></div><div class="rg r2"></div><svg class="pin" viewBox="0 0 100 120" aria-hidden="true"><path d="M50 3C26 3 8 21 8 44c0 30 42 72 42 72s42-42 42-72C92 21 74 3 50 3z" fill="#E5484D"/><rect x="28" y="26" width="44" height="38" rx="9" fill="#1A0A0C"/><rect x="33" y="32" width="34" height="13" rx="3" fill="#E5484D" opacity=".85"/><circle cx="38" cy="55" r="3.2" fill="#E5484D"/><circle cx="62" cy="55" r="3.2" fill="#E5484D"/><rect x="33" y="62" width="7" height="6" rx="2" fill="#1A0A0C"/><rect x="60" y="62" width="7" height="6" rx="2" fill="#1A0A0C"/></svg></div><div class="wm" dir="ltr">SCOUT</div><div class="tg">تتبّع كوستر الطلاب مباشرة</div></div><script>setTimeout(function(){var e=document.getElementById('spl');if(!e)return;e.classList.add('hide');setTimeout(function(){e.remove()},600)},2500)</script>
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
 <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 14.5V21M9.6 11 3.5 9.6M14.4 11l6.1-1.4"/></symbol>
